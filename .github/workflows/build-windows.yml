@@ -48,6 +48,10 @@ jobs:
         run: |
           dotnet publish src\Tools\Raid.F2P.LiveSync\Raid.F2P.LiveSync.csproj -c Release -r win-x64 -p:Platform=x64 -p:SelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishTrimmed=false -o publish\livesync
 
+      - name: Publish Self-Contained Standalone Decision Engine (.exe)
+        run: |
+          dotnet publish src\Tools\Raid.F2P.DecisionEngine\Raid.F2P.DecisionEngine.csproj -c Release -r win-x64 -p:Platform=x64 -p:SelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishTrimmed=false -o publish\decision-engine
+
       - name: Package Portable Windows Builds
         shell: pwsh
         run: |
@@ -60,8 +64,23 @@ jobs:
               Copy-Item -Recurse -Force "$extDir\UI\*" "publish\portable\UI\"
             }
           }
+          @"
+Raid F2P Daily Decision Engine — Standalone Windows App
+=======================================================
+
+HOW TO RUN:
+  1. Open Raid: Shadow Legends and enter the Bastion.
+  2. Double-click RaidF2PDecisionEngine.exe.
+  3. Your browser opens http://127.0.0.1:8765/ automatically.
+     Everything syncs directly from Raid memory (read-only, zero injection)
+     every 60 seconds — no Gestal, RSLTools, Python, or .NET needed!
+
+OPTIONAL — MIRROR LIVE TO LINUX MINT SERVER:
+  Run: RaidF2PDecisionEngine.exe --linux-push http://192.168.0.12:8765/api/sync/push --token YOUR_TOKEN
+"@ | Set-Content -Path "publish\decision-engine\README.txt" -Encoding UTF8
           Compress-Archive -Path "publish\portable\*" -DestinationPath "publish\RaidToolkit-win-x64.zip" -Force
           Compress-Archive -Path "publish\livesync\*" -DestinationPath "publish\RaidF2P-LiveSync-win-x64.zip" -Force
+          Compress-Archive -Path "publish\decision-engine\*" -DestinationPath "publish\RaidF2P-DecisionEngine-win-x64.zip" -Force
 
       - name: Upload Raid.Toolkit Portable Artifact
         uses: actions/upload-artifact@v4
@@ -75,4 +94,11 @@ jobs:
         with:
           name: RaidF2P-LiveSync-win-x64
           path: publish/RaidF2P-LiveSync-win-x64.zip
+          retention-days: 30
+
+      - name: Upload Standalone Decision Engine Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RaidF2P-DecisionEngine-win-x64
+          path: publish/RaidF2P-DecisionEngine-win-x64.zip
           retention-days: 30

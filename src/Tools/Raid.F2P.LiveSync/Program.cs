@@ -58,7 +58,7 @@ internal static class Program
 
             if (selfTest)
             {
-                Console.WriteLine("\nSELF-TEST PASSED! All Unity 6 runtime & metadata offsets verified cleanly.");
+                Console.WriteLine("\nSELF-TEST PASSED! All 50+ Unity 6 runtime & metadata offsets verified cleanly.");
                 return 0;
             }
 
@@ -88,7 +88,13 @@ internal static class Program
 
                     if (!string.IsNullOrEmpty(pushUrl))
                     {
-                        await PushToDecisionEngineAsync(http, pushUrl, snap);
+                        var payload = DecisionEnginePayloadBuilder.BuildPushPayload(snap);
+                        string json = JsonConvert.SerializeObject(payload);
+                        using var resp = await http.PostAsync(pushUrl, new StringContent(json, Encoding.UTF8, "application/json"));
+                        string body = await resp.Content.ReadAsStringAsync();
+                        Console.WriteLine(resp.IsSuccessStatusCode
+                            ? $"  -> Pushed to Decision Engine OK ({pushUrl})"
+                            : $"  -> Push failed HTTP {(int)resp.StatusCode}: {body}");
                     }
                 }
                 catch (Exception ex)
@@ -136,134 +142,19 @@ internal static class Program
         int bRare = GetBm(s, 5001), bEpic = GetBm(s, 5002), bLeg = GetBm(s, 5003), bMyth = GetBm(s, 5004);
         int inboxEnergyRefills = s.InboxItems.Where(i => i.Kind == "energy_refill").Sum(i => i.Amount);
         var earliestEnergy = s.InboxItems.Where(i => i.Kind == "energy_refill" && i.HoursRemaining.HasValue).OrderBy(i => i.HoursRemaining).FirstOrDefault();
+        int sixStars = s.Heroes.Count(h => h.Grade >= 6);
+        int minoLeft = s.Heroes.Count(h => h.Grade >= 6 && h.MasteryCount < 15);
+        int qDone = s.Quests.Count(q => q.Completed);
 
         Console.WriteLine($"\n[{DateTime.Now:HH:mm:ss}] LIVE SNAPSHOT — {s.AccountName} (Lvl {s.AccountLevel}, Power {s.AccountPower:N0})");
         Console.WriteLine($"  Core      : Energy {(int)Math.Floor(GetRes(s, 1))} | Silver {GetRes(s, 2) / 1_000_000.0:F2}M | Gems {(int)GetRes(s, 4):N0} | Multi-Battles {(int)GetRes(s, 400)}");
-        Console.WriteLine($"  Shards    : Mystery {s.Shards.GetValueOrDefault(1)} | Ancient {s.Shards.GetValueOrDefault(3)} | Void {s.Shards.GetValueOrDefault(6)} | Sacred {s.Shards.GetValueOrDefault(5)} | Primal {s.Shards.GetValueOrDefault(7)}");
+        Console.WriteLine($"  Shards    : Mystery {s.Shards.GetValueOrDefault(1)} | Ancient {s.Shards.GetValueOrDefault(3)} | Void {s.Shards.GetValueOrDefault(6)} | Sacred {s.Shards.GetValueOrDefault(5)} | Primal {s.Shards.GetValueOrDefault(7)} | Ready Frags {s.FragmentsReadyCount}");
         Console.WriteLine($"  Brews     : Total {brewsTotal} (Magic {brewsMagic}, Force {brewsForce}, Spirit {brewsSpirit}, Void {brewsVoid}) | XP Barrels {xpBarrels}");
         Console.WriteLine($"  Chickens  : 2*={c2} | 3*={c3} | 4*={c4} | 5*={c5} | Feasts={feasts}");
         Console.WriteLine($"  Tomes     : Rare {bRare} | Epic {bEpic} | Legendary {bLeg} | Mythical {bMyth}");
         Console.WriteLine($"  Keys      : CB {GetRes(s, 300):F2} | Hydra {(int)GetRes(s, 1000)} | Chimera {(int)GetRes(s, 1050)} | IT {(int)GetRes(s, 1101)} | DT Gold {(int)GetRes(s, 700)}/Sil {(int)GetRes(s, 701)} | CC {(int)GetRes(s, 1301)} | Forest {(int)GetRes(s, 10000)} | Abyss {(int)GetRes(s, 8)}");
+        Console.WriteLine($"  Roster    : {s.Heroes.Count} total champs | {sixStars}x 6* ({minoLeft} need Mino) | Bloodshield pieces: {s.BloodshieldAccessoriesOwned}");
+        Console.WriteLine($"  Quests    : {qDone}/{s.Quests.Count} periodic/advanced done | GlobalEventsJson: {(s.GlobalEventsDataJson?.Length ?? 0)} chars | DT Secret Rooms seen: {s.DoomTowerSeenSecretChambers}");
         Console.WriteLine($"  Inbox     : {s.InboxItems.Count} total items | {inboxEnergyRefills} Energy Refills{(earliestEnergy != null ? $" (earliest expires in {earliestEnergy.HoursRemaining:F1}h)" : "")}");
-    }
-
-    private static async Task PushToDecisionEngineAsync(HttpClient http, string pushUrl, LiveRaidSnapshot s)
-    {
-        int brewsMagic = GetBm(s, 5501), brewsForce = GetBm(s, 5502), brewsSpirit = GetBm(s, 5503), brewsVoid = GetBm(s, 5504);
-        int brewsTotal = brewsMagic + brewsForce + brewsSpirit + brewsVoid;
-        int inboxEnergyRefills = s.InboxItems.Where(i => i.Kind == "energy_refill").Sum(i => i.Amount);
-        var expiringSoon = s.InboxItems
-            .Where(i => i.HoursRemaining.HasValue && i.HoursRemaining.Value > 0 && i.HoursRemaining.Value <= 168)
-            .OrderBy(i => i.HoursRemaining)
-            .Take(25)
-            .Select(i => new
-            {
-                id = i.Id,
-                kind = i.Kind,
-                label = i.Label,
-                amount = i.Amount,
-                hours_remaining = i.HoursRemaining,
-                valid_till_utc = i.ValidTillUtc?.ToString("o"),
-            })
-            .ToList();
-
-        var payload = new
-        {
-            source_label = "Raid.F2P.LiveSync (Direct Unity 6 Memory)",
-            db = new
-            {
-                meta = new
-                {
-                    profile_name = $"{s.AccountName} (Lvl {s.AccountLevel} Direct Live)",
-                },
-                account_snapshot = new
-                {
-                    account_level = s.AccountLevel,
-                    account_power = s.AccountPower,
-                    energy_curr = (int)Math.Floor(GetRes(s, 1)),
-                    energy_cap = Math.Min(130, 70 + s.AccountLevel),
-                    silver_m = Math.Round(GetRes(s, 2) / 1_000_000.0, 2),
-                    gems = (int)Math.Round(GetRes(s, 4)),
-                    auto_battle_tickets = (int)Math.Round(GetRes(s, 400)),
-                    arena_tokens = (int)Math.Round(GetRes(s, 3)),
-                    tta_tokens = (int)Math.Round(GetRes(s, 6)),
-                    live_arena_tokens = (int)Math.Round(GetRes(s, 7)),
-                    tta_gold_bars = (int)Math.Round(GetRes(s, 5)),
-                    arena_medals_gold = (int)Math.Round(GetRes(s, 203)),
-                    cb_keys_float = Math.Round(GetRes(s, 300), 2),
-                    cb_keys_remaining = (int)Math.Floor(GetRes(s, 300)),
-                    hydra_keys_remaining = (int)Math.Round(GetRes(s, 1000)),
-                    chimera_keys_remaining = (int)Math.Round(GetRes(s, 1050)),
-                    iron_twins_keys = (int)Math.Round(GetRes(s, 1101)),
-                    dt_gold_keys_today = (int)Math.Round(GetRes(s, 700)),
-                    dt_silver_keys_today = (int)Math.Round(GetRes(s, 701)),
-                    cursed_city_keys = (int)Math.Round(GetRes(s, 1301)),
-                    distorted_energy = (int)Math.Round(GetRes(s, 10000)),
-                    abyss_keys = (int)Math.Round(GetRes(s, 8)),
-                    magisteel = (int)Math.Round(GetRes(s, 601)),
-                    corehammer = (int)Math.Round(GetRes(s, 602)),
-                    mythical_dust = (int)Math.Round(GetRes(s, 3000)),
-                    alliance_coin = (int)Math.Round(GetRes(s, 800)),
-                    soul_coins_mortal = (int)Math.Round(GetRes(s, 1111)),
-                    soul_coins_immortal = (int)Math.Round(GetRes(s, 1112)),
-                    soul_coins_eternal = (int)Math.Round(GetRes(s, 1113)),
-                    essence_immortal = (int)Math.Round(GetRes(s, 1121)),
-                    essence_eternal = (int)Math.Round(GetRes(s, 1122)),
-                    oil_lesser = (int)Math.Round(GetRes(s, 7001)),
-                    oil_greater = (int)Math.Round(GetRes(s, 7002)),
-                    oil_superior = (int)Math.Round(GetRes(s, 7003)),
-                    extract_lesser = (int)Math.Round(GetRes(s, 7011)),
-                    extract_greater = (int)Math.Round(GetRes(s, 7012)),
-                    extract_superior = (int)Math.Round(GetRes(s, 7013)),
-                    shards_mystery = s.Shards.GetValueOrDefault(1),
-                    mysteries_synced_live = true,
-                    shards_ancient = s.Shards.GetValueOrDefault(3),
-                    shards_sacred = s.Shards.GetValueOrDefault(5),
-                    shards_void = s.Shards.GetValueOrDefault(6),
-                    shards_primal = s.Shards.GetValueOrDefault(7),
-                    potions_synced_live = true,
-                    potions = new
-                    {
-                        magic = new { lesser = (int)GetRes(s, 101), greater = (int)GetRes(s, 102), superior = (int)GetRes(s, 103) },
-                        force = new { lesser = (int)GetRes(s, 111), greater = (int)GetRes(s, 112), superior = (int)GetRes(s, 113) },
-                        spirit = new { lesser = (int)GetRes(s, 121), greater = (int)GetRes(s, 122), superior = (int)GetRes(s, 123) },
-                        void_keep = new { lesser = (int)GetRes(s, 131), greater = (int)GetRes(s, 132), superior = (int)GetRes(s, 133) },
-                        arcane = new { lesser = (int)GetRes(s, 141), greater = (int)GetRes(s, 142), superior = (int)GetRes(s, 143) },
-                    },
-                    // Direct BlackMarket inventory (Brews, Chickens, Skill Tomes)
-                    brews_synced_live = true,
-                    brews_total = brewsTotal,
-                    brews_magic = brewsMagic,
-                    brews_force = brewsForce,
-                    brews_spirit = brewsSpirit,
-                    brews_void = brewsVoid,
-                    xp_barrels = GetBm(s, 5506),
-                    chickens_2 = GetBm(s, 6501),
-                    chickens_3 = GetBm(s, 6502),
-                    chickens_4 = GetBm(s, 6503),
-                    chickens_5 = GetBm(s, 6504),
-                    feasts = GetBm(s, 6505),
-                    tomes_synced_live = true,
-                    books_rare = GetBm(s, 5001),
-                    books_epic = GetBm(s, 5002),
-                    books_leg = GetBm(s, 5003),
-                    books_myth = GetBm(s, 5004),
-                    // Direct Inbox inventory + expiry countdowns
-                    inbox_synced_live = true,
-                    inbox_refills = inboxEnergyRefills,
-                    inbox_total_items = s.InboxItems.Count,
-                    inbox_expiring_soon = expiringSoon,
-                    snapshot_utc = s.SnapshotUtc.ToString("o"),
-                }
-            }
-        };
-
-        string json = JsonConvert.SerializeObject(payload);
-        using var resp = await http.PostAsync(pushUrl, new StringContent(json, Encoding.UTF8, "application/json"));
-        string body = await resp.Content.ReadAsStringAsync();
-        if (resp.IsSuccessStatusCode)
-            Console.WriteLine($"  -> Pushed to Decision Engine OK ({pushUrl})");
-        else
-            Console.WriteLine($"  -> Push failed HTTP {(int)resp.StatusCode}: {body}");
     }
 }

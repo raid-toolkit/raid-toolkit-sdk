@@ -128,6 +128,21 @@ public sealed class ExternalMemoryReader : IDisposable
         return result;
     }
 
+    /// <summary>Reads a managed List&lt;int&gt;.</summary>
+    public List<int> ReadListInts(ulong listPtr, int maxItems = 5000)
+    {
+        var result = new List<int>();
+        if (listPtr < 0x10000) return result;
+        ulong itemsArr = ReadUInt64(listPtr + 0x10);
+        int size = ReadInt32(listPtr + 0x18);
+        if (itemsArr < 0x10000 || size <= 0) return result;
+        size = Math.Min(size, maxItems);
+        byte[] raw = ReadBytes(itemsArr + 0x20, size * 4);
+        for (int i = 0; i < size; i++)
+            result.Add(BinaryPrimitives.ReadInt32LittleEndian(raw.AsSpan(i * 4, 4)));
+        return result;
+    }
+
     /// <summary>Reads Dictionary&lt;int/enum, double&gt; (Entry stride 0x18: hash@0, next@4, key@8, val@0x10).</summary>
     public Dictionary<int, double> ReadDictionaryIntDouble(ulong dictPtr, int maxEntries = 2000)
     {

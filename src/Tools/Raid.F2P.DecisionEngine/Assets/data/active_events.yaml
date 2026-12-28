@@ -1,0 +1,75 @@
+# Raid F2P Decision Engine — Dynamic Event Calendar (active_events.yaml)
+# Update every ~2 weeks from https://hellhades.com/raid/event-calendar/ or raid-calendar.com
+# Categories: FUSION, TITAN, DT_TOURNEY, GEAR_HUNTERS, CHAMP_TRAIN, GEAR_ENHANCE,
+#             SUMMON_RUSH, CHAMP_CHASE, CVC_PR, CVC_NONPR, BOOST_2X
+
+events:
+  - event_id: jaxios-fusion-parent
+    name: "Jaxios Zale Classic Fusion (Dec 2026)"
+    category: FUSION
+    start_utc: "2026-12-14T08:00:00Z"
+    end_utc: "2026-12-31T08:00:00Z"
+    target_pts: 16
+    current_pts: 8
+    priority_tag: SKIPPED_REBUILD
+    reward_label: "16x Pack Brigand -> 4x Verak the Torn -> Jaxios Zale"
+
+  - event_id: jaxios-ct-event
+    name: "Champion Training Event (Jaxios Zale)"
+    category: CHAMP_TRAIN
+    start_utc: "2026-12-24T09:00:00Z"
+    end_utc: "2026-12-28T09:00:00Z"
+    target_pts: 6750
+    current_pts: 1200
+    priority_tag: OPPORTUNISTIC_FREEBIES
+    reward_label: "Pack Brigand (2x) + Early Freebie Milestones"
+
+  - event_id: jaxios-ge-3
+    name: "Gear Enhancement Event 3 (Jaxios Zale)"
+    category: GEAR_ENHANCE
+    start_utc: "2026-12-25T09:00:00Z"
+    end_utc: "2026-12-28T09:00:00Z"
+    target_pts: 4775
+    current_pts: 450
+    priority_tag: ZERO_PENALTY_WINDOW
+    reward_label: "Eliminates Forgone Silver Penalty until Dec 28 09:00 UTC"
+
+  - event_id: jaxios-spider-tourney
+    name: "Spider Tournament (Jaxios Zale)"
+    category: DT_TOURNEY
+    start_utc: "2026-12-25T11:00:00Z"
+    end_utc: "2026-12-28T11:00:00Z"
+    target_pts: 2250
+    current_pts: 0
+    priority_tag: OVERLAP_ACTIVE
+    reward_label: "Overlaps Gear Hunters 2 (Stage 20 = 1.113 PPE)"
+
+  - event_id: jaxios-gh-2
+    name: "Gear Hunters Event 2 (Jaxios Zale)"
+    category: GEAR_HUNTERS
+    start_utc: "2026-12-26T08:00:00Z"
+    end_utc: "2026-12-29T08:00:00Z"
+    target_pts: 3700
+    current_pts: 0
+    priority_tag: OVERLAP_ACTIVE
+    reward_label: "Overlaps Spider Tourney (Stage 20 = 0.76 PPE)"
+
+  - event_id: cvc-pr-dec29
+    name: "Clan vs. Clan (Personal Rewards)"
+    category: CVC_PR
+    start_utc: "2026-12-29T09:00:00Z"
+    end_utc: "2026-12-31T09:00:00Z"
+    target_pts: 200000
+    current_pts: 0
+    priority_tag: HOLD_BOOKS_GLYPHS_FORGE
+    reward_label: "Hold Skill Tomes, Glyphs, Relic Crafts & Forge until Tue 09:00 UTC"
+
+  - event_id: jan-2027-fusion-est
+    name: "Estimated January 2027 Fusion Window"
+    category: FUSION
+    start_utc: "2027-01-12T08:00:00Z"
+    end_utc: "2027-01-28T08:00:00Z"
+    target_pts: 100
+    current_pts: 0
+    priority_tag: TARGET_REBUILD
+    reward_label: "Rebuild to 7+ Sacreds, 25M+ Silver, 1,500+ Gems before launch"
