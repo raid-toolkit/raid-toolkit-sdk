@@ -1,0 +1,59 @@
+name: Build Windows App (.NET 8 / Raid 12+)
+
+on:
+  push:
+    branches:
+      - main
+      - 'raid-12-update*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    env:
+      IS_CI: true
+      Solution_Name: SDK-CI.sln
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Restore NuGet Packages
+        run: dotnet restore ${{ env.Solution_Name }} -p:Platform=x64
+
+      - name: Build Solution (Release x64)
+        run: dotnet build ${{ env.Solution_Name }} -c Release -p:Platform=x64 --no-restore
+
+      - name: Package Portable Windows Build
+        shell: pwsh
+        run: |
+          $outDir = "src\Application\Raid.Toolkit\bin\x64\Release\net8.0-windows10.0.19041.0\win-x64"
+          if (-not (Test-Path $outDir)) {
+            $outDir = "src\Application\Raid.Toolkit\bin\x64\Release\net8.0-windows10.0.19041.0"
+          }
+          New-Item -ItemType Directory -Force -Path "publish\portable" | Out-Null
+          Copy-Item -Recurse -Force "$outDir\*" "publish\portable\"
+          Compress-Archive -Path "publish\portable\*" -DestinationPath "publish\RaidToolkit-win-x64.zip" -Force
+
+      - name: Upload Windows Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RaidToolkit-win-x64
+          path: publish/RaidToolkit-win-x64.zip
+          retention-days: 30

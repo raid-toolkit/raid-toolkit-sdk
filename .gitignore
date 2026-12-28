@@ -348,3 +348,7 @@ MigrationBackup/
 
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
+
+# Local Raid game binary samples used for offline IL2CPP testing (never commit)
+.il2cpp-sample/
+
