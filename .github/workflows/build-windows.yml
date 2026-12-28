@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - 'raid-12-update*'
+      - 'raid-12-*'
   pull_request:
     branches:
       - main
@@ -40,15 +40,22 @@ jobs:
       - name: Build Solution (Release x64)
         run: dotnet build ${{ env.Solution_Name }} -c Release -p:Platform=x64 --no-restore
 
+      - name: Publish Self-Contained Portable App
+        run: |
+          dotnet publish src\Application\Raid.Toolkit\Raid.Toolkit.csproj -c Release -r win-x64 -p:Platform=x64 -p:SelfContained=true -p:WindowsAppSDKSelfContained=true -p:PublishTrimmed=false -p:PublishSingleFile=false -o publish\portable --no-restore
+
       - name: Package Portable Windows Build
         shell: pwsh
         run: |
-          $outDir = "src\Application\Raid.Toolkit\bin\x64\Release\net8.0-windows10.0.19041.0\win-x64"
-          if (-not (Test-Path $outDir)) {
-            $outDir = "src\Application\Raid.Toolkit\bin\x64\Release\net8.0-windows10.0.19041.0"
+          $extDir = "src\Application\Raid.Toolkit.ExtensionHost\bin\x64\Release\net8.0-windows10.0.19041.0\win-x64"
+          if (Test-Path $extDir) {
+            Copy-Item -Force "$extDir\Raid.Toolkit.ExtensionHost.*" "publish\portable\" -ErrorAction SilentlyContinue
+            if (Test-Path "$extDir\App.xbf") { Copy-Item -Force "$extDir\App.xbf" "publish\portable\" }
+            if (Test-Path "$extDir\UI") {
+              New-Item -ItemType Directory -Force -Path "publish\portable\UI" | Out-Null
+              Copy-Item -Recurse -Force "$extDir\UI\*" "publish\portable\UI\"
+            }
           }
-          New-Item -ItemType Directory -Force -Path "publish\portable" | Out-Null
-          Copy-Item -Recurse -Force "$outDir\*" "publish\portable\"
           Compress-Archive -Path "publish\portable\*" -DestinationPath "publish\RaidToolkit-win-x64.zip" -Force
 
       - name: Upload Windows Build Artifact
