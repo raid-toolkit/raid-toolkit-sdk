@@ -9,7 +9,7 @@ mkdir %~dp0out 2>nul
 set Prerelease=1
 set AppVersion=2.12.9
 set BuildConfiguration=Debug
-set BuildOutputDirectory=..\Application\Raid.Toolkit\bin\x64\%BuildConfiguration%\net6.0-windows10.0.19041.0\win10-x64
+set BuildOutputDirectory=..\Application\Raid.Toolkit\bin\x64\%BuildConfiguration%\net8.0-windows10.0.19041.0\win-x64
 
 heat.exe dir %BuildOutputDirectory% -cg RaidToolkitBinaries -out out\RaidToolkitBinaries.wxs -dr BINDIR -srd -suid -sreg -g1 -var env.BuildOutputDirectory -ag
 :: heat.exe reg classes.reg -out out\RaidToolkitRegistry.wxs -srd -suid -sreg -g1 -ag

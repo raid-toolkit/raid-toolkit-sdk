@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <RepositoryUrl>https://github.com/IL2CPP-Toolkit/Core</RepositoryUrl>
+    <OutputType>Library</OutputType>
+    <AssemblyName>Il2CppToolkit.Runtime</AssemblyName>
+    <RootNamespace>Il2CppToolkit.Runtime</RootNamespace>
+    <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
+    <Platforms>x64;AnyCPU</Platforms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Il2CppToolkit.Injection.Client" Version="2.0.145-alpha" />
+    <PackageReference Include="System.Memory" Version="4.5.5" />
+    <PackageReference Include="Vestris.ResourceLib" Version="2.1.0" />
+    <PackageReference Include="ProcessMemoryUtilities.Net" Version="1.3.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Common\Common.csproj" />
+  </ItemGroup>
+</Project>

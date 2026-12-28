@@ -10,7 +10,7 @@ export enum Platform {
 }
 
 export interface BuildOptions {
-  targetFramework?: 'net6.0' | 'net6.0-windows' | 'net6.0-windows10.0.19041.0';
+  targetFramework?: 'net8.0' | 'net8.0-windows' | 'net8.0-windows10.0.19041.0';
   only?: boolean;
   project: string;
   flavor: Flavor;

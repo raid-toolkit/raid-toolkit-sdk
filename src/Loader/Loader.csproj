@@ -1,26 +1,26 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <ItemGroup>
-        <PackageReference Include="il2cpptoolkit.common" Version="2.0.134-alpha" />
-        <PackageReference Include="il2cpptoolkit.metadata" Version="2.0.134-alpha" />
-        <PackageReference Include="il2cpptoolkit.reversecompiler" Version="2.0.134-alpha" />
-        <PackageReference Include="il2cpptoolkit.runtime" Version="2.0.134-alpha" />
-        <PackageReference Include="il2cpptoolkit.target.netcore" Version="2.0.134-alpha" />
         <PackageReference Include="Microsoft.Win32.Registry" Version="5.0.0" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\Common\Common.csproj" />
+        <ProjectReference Include="..\Il2CppToolkit\Common\Common.csproj" />
+        <ProjectReference Include="..\Il2CppToolkit\Metadata\Metadata.csproj" />
+        <ProjectReference Include="..\Il2CppToolkit\ReverseCompiler\ReverseCompiler.csproj" />
+        <ProjectReference Include="..\Il2CppToolkit\Runtime\Runtime.csproj" />
+        <ProjectReference Include="..\Il2CppToolkit\ReverseCompiler.Target.NetCore\ReverseCompiler.Target.NetCore.csproj" />
     </ItemGroup>
 
     <PropertyGroup>
-        <TargetFrameworks>net472;net6.0</TargetFrameworks>
-        <LangVersion>10.0</LangVersion>
+        <TargetFramework>net8.0</TargetFramework>
+        <LangVersion>12.0</LangVersion>
         <OutputType>Library</OutputType>
         <AssemblyName>Raid.Toolkit.Loader</AssemblyName>
         <RootNamespace>Raid.Toolkit.Loader</RootNamespace>
-        <Platforms>x64</Platforms>
+        <Platforms>x64;AnyCPU</Platforms>
         <Nullable>enable</Nullable>
         <NBGV_ThisAssemblyNamespace>$(RootNamespace)</NBGV_ThisAssemblyNamespace>
     </PropertyGroup>
