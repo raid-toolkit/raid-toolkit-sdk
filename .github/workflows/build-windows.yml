@@ -40,11 +40,15 @@ jobs:
       - name: Build Solution (Release x64)
         run: dotnet build ${{ env.Solution_Name }} -c Release -p:Platform=x64 --no-restore
 
-      - name: Publish Self-Contained Portable App
+      - name: Publish Self-Contained Raid.Toolkit Portable App
         run: |
           dotnet publish src\Application\Raid.Toolkit\Raid.Toolkit.csproj -c Release -r win-x64 -p:Platform=x64 -p:SelfContained=true -p:WindowsAppSDKSelfContained=true -p:PublishTrimmed=false -p:PublishSingleFile=false -o publish\portable --no-restore
 
-      - name: Package Portable Windows Build
+      - name: Publish Self-Contained Raid.F2P.LiveSync Tool
+        run: |
+          dotnet publish src\Tools\Raid.F2P.LiveSync\Raid.F2P.LiveSync.csproj -c Release -r win-x64 -p:Platform=x64 -p:SelfContained=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishTrimmed=false -o publish\livesync
+
+      - name: Package Portable Windows Builds
         shell: pwsh
         run: |
           $extDir = "src\Application\Raid.Toolkit.ExtensionHost\bin\x64\Release\net8.0-windows10.0.19041.0\win-x64"
@@ -57,10 +61,18 @@ jobs:
             }
           }
           Compress-Archive -Path "publish\portable\*" -DestinationPath "publish\RaidToolkit-win-x64.zip" -Force
+          Compress-Archive -Path "publish\livesync\*" -DestinationPath "publish\RaidF2P-LiveSync-win-x64.zip" -Force
 
-      - name: Upload Windows Build Artifact
+      - name: Upload Raid.Toolkit Portable Artifact
         uses: actions/upload-artifact@v4
         with:
           name: RaidToolkit-win-x64
           path: publish/RaidToolkit-win-x64.zip
+          retention-days: 30
+
+      - name: Upload Raid.F2P.LiveSync Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RaidF2P-LiveSync-win-x64
+          path: publish/RaidF2P-LiveSync-win-x64.zip
           retention-days: 30
