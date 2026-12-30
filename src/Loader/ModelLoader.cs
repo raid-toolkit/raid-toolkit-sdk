@@ -7,8 +7,6 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
-using Google.Protobuf.WellKnownTypes;
-
 using Il2CppToolkit.Common.Errors;
 using Il2CppToolkit.Model;
 using Il2CppToolkit.ReverseCompiler;
@@ -68,7 +66,6 @@ public class ModelLoader : IModelLoader
 		AppDomain.CurrentDomain.AssemblyResolve += OnAssemblyResolve;
 	}
 
-
 	private Assembly? OnAssemblyResolve(object? sender, ResolveEventArgs args)
 	{
 		try
@@ -109,12 +106,8 @@ public class ModelLoader : IModelLoader
 		try
 		{
 			IncludeTypes = DefaultIncludeTypes.Concat(regices).ToArray();
-			var durableTypePatternList = ExcludeTypes.Concat(IncludeTypes).Select(rex => rex.ToString()).Distinct().OrderBy(str => str);
-			int hashCode = string.Join(";", durableTypePatternList).GetStableHashCode();
-
-			// force a rebuild for every major.minor version bump
-			Version asmVersion = Version.Parse(ThisAssembly.AssemblyVersion);
-			CurrentInteropVersion = new(asmVersion.Major, asmVersion.Minor, 0, Math.Abs(hashCode % 999));
+			CurrentInteropVersion = ComputeInteropVersion(IncludeTypes);
+			InteropVersion = CurrentInteropVersion;
 
 			PlariumPlayAdapter.GameInfo gameInfo = GetGameInfo();
 			GameVersion = gameInfo.Version;
@@ -166,6 +159,33 @@ public class ModelLoader : IModelLoader
 		}
 	}
 
+	/// <summary>
+	/// Builds an interop assembly directly from explicit GameAssembly.dll and global-metadata.dat paths.
+	/// Useful for offline/CI builds and non-Windows environments.
+	/// </summary>
+	public Task<string> BuildFromFiles(string gasmPath, string metadataPath, IEnumerable<Regex> regices, string dllPath)
+	{
+		IncludeTypes = DefaultIncludeTypes.Concat(regices).ToArray();
+		CurrentInteropVersion = ComputeInteropVersion(IncludeTypes);
+		InteropVersion = CurrentInteropVersion;
+
+		return Task.Run(() =>
+		{
+			BuildAssemblyFromFiles(gasmPath, metadataPath, dllPath);
+			return dllPath;
+		});
+	}
+
+	private Version ComputeInteropVersion(Regex[] includeTypes)
+	{
+		var durableTypePatternList = ExcludeTypes.Concat(includeTypes).Select(rex => rex.ToString()).Distinct().OrderBy(str => str);
+		int hashCode = string.Join(";", durableTypePatternList).GetStableHashCode();
+
+		// force a rebuild for every major.minor version bump
+		Version asmVersion = Version.Parse(ThisAssembly.AssemblyVersion);
+		return new(asmVersion.Major, asmVersion.Minor, 0, Math.Abs(hashCode % 999));
+	}
+
 	public static PlariumPlayAdapter.GameInfo GetGameInfo()
 	{
 		PlariumPlayAdapter pp = new();
@@ -186,8 +206,14 @@ public class ModelLoader : IModelLoader
 
 	private void BuildAssembly(PlariumPlayAdapter.GameInfo gameInfo, string dllPath)
 	{
-		string metadataPath = Path.Combine(gameInfo.InstallPath!, gameInfo.Version!, @"Raid_Data\il2cpp_data\Metadata\global-metadata.dat");
-		string gasmPath = Path.Combine(gameInfo.InstallPath!, gameInfo.Version!, @"GameAssembly.dll");
+		string binaryDir = gameInfo.ResolveBinaryDirectory();
+		string metadataPath = Path.Combine(binaryDir, "Raid_Data", "il2cpp_data", "Metadata", "global-metadata.dat");
+		string gasmPath = Path.Combine(binaryDir, "GameAssembly.dll");
+		BuildAssemblyFromFiles(gasmPath, metadataPath, dllPath);
+	}
+
+	private void BuildAssemblyFromFiles(string gasmPath, string metadataPath, string dllPath)
+	{
 		string? dllDir = Path.GetDirectoryName(dllPath);
 		if (!string.IsNullOrEmpty(dllDir))
 			Directory.CreateDirectory(dllDir);

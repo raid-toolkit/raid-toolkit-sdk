@@ -20,7 +20,7 @@ jobs:
       - uses: mickem/clean-after-action@v1
 
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
         with:
           submodules: recursive
           fetch-depth: 0
@@ -37,15 +37,14 @@ jobs:
 
       # Install the .NET Core workload
       - name: Install .NET Core
-        uses: actions/setup-dotnet@v1
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
-            6.0.x
-            7.0.x
+            8.0.x
 
       # Add  MSBuild to the PATH: https://github.com/microsoft/setup-msbuild
       - name: Setup MSBuild.exe
-        uses: microsoft/setup-msbuild@v1.0.2
+        uses: microsoft/setup-msbuild@v2
 
       # Versions
       - uses: dotnet/nbgv@master
@@ -83,7 +82,7 @@ jobs:
         env:
           AppVersion: ${{ steps.rtk_version.outputs.Version }}
           Prerelease: ${{ env.PRERELEASEN }}
-          BuildOutputDirectory: ..\Application\Raid.Toolkit\bin\x64\Debug\net6.0-windows10.0.19041.0\win10-x64
+          BuildOutputDirectory: ..\Application\Raid.Toolkit\bin\x64\Debug\net8.0-windows10.0.19041.0\win-x64
 
       - name: Release to staging
         uses: softprops/action-gh-release@v1

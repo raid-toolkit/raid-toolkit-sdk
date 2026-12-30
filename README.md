@@ -1,50 +1,45 @@
-[![Nuget](https://img.shields.io/nuget/v/raid.client)](https://www.nuget.org/packages/Raid.Client)
-[![npm (scoped)](https://img.shields.io/npm/v/@raid-toolkit/webclient)](https://www.npmjs.com/package/@raid-toolkit/webclient)
-[![PyPI](https://img.shields.io/pypi/v/raidtoolkit)](https://pypi.org/project/raidtoolkit)
-[![GitHub release (latest by date)](https://img.shields.io/github/v/release/raid-toolkit/raid-toolkit-sdk)](https://github.com/raid-toolkit/raid-toolkit-sdk/releases/latest)
-![GitHub](https://img.shields.io/github/license/raid-toolkit/raid-toolkit-sdk)
-[![GitHub issues](https://img.shields.io/github/issues/raid-toolkit/raid-toolkit-sdk)](https://github.com/raid-toolkit/raid-toolkit-sdk/issues)
-![GitHub Workflow Status](https://img.shields.io/github/workflow/status/raid-toolkit/raid-toolkit-sdk/.NET%20Core%20Desktop)
+[![License](https://img.shields.io/github/license/Thanory-the-Dad/raid-toolkit-sdk)](LICENSE)
 
-# Raid Toolkit SDK
+# Raid Toolkit SDK — Raid 12.0+ (Unity 6 / IL2CPP v39 & .NET 8 Fork)
 
-The Raid Toolkit ("RTK") SDK is a set of tools and libraries that allow developers to write tools and scripts for **Raid: Shadow Legends** without needing to worry about game updates, memory addressing, or any of that (honestly pretty fun 😏) stuff.
+> **Community Maintenance Fork:** This fork of [`raid-toolkit/raid-toolkit-sdk`](https://github.com/raid-toolkit/raid-toolkit-sdk) updates the SDK for modern **Raid: Shadow Legends `12.00.0+`** (**Unity 6 / IL2CPP metadata v31–v39**), **.NET 8**, and the modern **Plarium Play (`\build\`)** install layout.
 
-One of the key features of this platform is that it will automatically update itself when the game updates, so users do not need to wait for the developer to release a new version unless something substantial changed in the game code. This is accomplished by dynamically generating a .NET assembly used to read the game objects on the fly.
+## What's Updated in This Fork
 
-## Mission
+- **Unity 6 / IL2CPP v31–v39 Support:** Vendored MIT `Il2CppToolkit` under `src/Il2CppToolkit/` and patched metadata & section parsing (`Metadata.cs`, `MetadataClass.cs`, `SectionHelper.cs`) plus Mono.Cecil nested-type emission (`ModuleBuilder.TypeReferences.cs`, `ModuleBuilder.Object.cs`) to cleanly compile `Raid.Interop.dll` against Raid `12.00.0` (IL2CPP v39).
+- **Modern Plarium Play Path Resolution:** Updated `PlariumPlayAdapter.cs` and `ModelLoader.cs` to check `HKCU\Software\PlariumPlayInstaller`, `HKU\.DEFAULT`, and `%LOCALAPPDATA%\PlariumPlay\gamestorage.gsfn`, and resolve the modern `\build\` binary directory alongside legacy versioned folders.
+- **.NET 8 & Self-Contained Portable Windows Build:** Upgraded all solution projects from `.NET 6` to **`.NET 8`** with `<WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>` so `Raid.Toolkit.exe` runs out-of-the-box without requiring a separate Windows App Runtime MSIX install.
+- **Automated Windows CI:** `.github/workflows/build-windows.yml` compiles and packages a ready-to-run `RaidToolkit-win-x64.zip` artifact on every push.
 
-The mission of RTK is twofold:
+---
 
-> ### 🔐 Provide an open-source toolchain that users can trust which handles all of the native aspects of reading from the game data
->
-> Reducing the fragmentation of having to install different tools from different developers' means users don't have to worry as much about which tools to trust, and instead focus on tools built atop an already trusted application.
+## Quick Start (Portable Windows Build)
 
-> ### 👩‍💻 Provide a set of well-shaped APIs and data contracts for developers to create new tools
->
-> Developing applications which read from process memory is difficult and requires constant maintenance. This SDK provides a solution for those developers so they can focus on making great tools, and not pulling out their hair.
+1. Open the **Actions** tab on GitHub and click the latest green **`Build Windows App (.NET 8 / Raid 12+)`** run.
+2. Download the **`RaidToolkit-win-x64`** artifact and extract the zip.
+3. Run **`Raid.Toolkit.exe`** (no installer or separate `.NET` / Windows App Runtime install needed).
 
-## Installation
+### Building From Source (.NET 8 SDK on Windows x64)
 
-In order to take advantage of RTK-powered applications, you need to install the latest RTK Service application. This application will run in the background on your system and watch for Raid processes, and when it finds them it will keep scanning and updating your account data, storing it on your computer. This means your data will always be up to date, **_and it will be available even when the game isn't running!_**
+```powershell
+dotnet restore SDK-CI.sln -p:Platform=x64
+dotnet build SDK-CI.sln -c Release -p:Platform=x64 --no-restore
+dotnet publish src\Application\Raid.Toolkit\Raid.Toolkit.csproj -c Release -r win-x64 -p:Platform=x64 -p:SelfContained=true -p:WindowsAppSDKSelfContained=true -o publish\portable --no-restore
+```
 
-1. Head on over to [Releases](https://github.com/raid-toolkit/raid-toolkit-sdk/releases) and download the `RaidToolkitSetup.exe` artifact from the most recent release.
-2. Run `RaidToolkitSetup.exe` and it will guide you through the installation process.
+---
 
-### Building from source
+## Original Project Mission
 
-All RTK builds are built directly in our CI and uploaded as a github release, but if you'd feel more comfortable building it locally you can clone the repo and build it yourself. Simply follow the details over at [Developers](DEVELOPERS.md).
-
-## Developers
-
-Developer? Check out these additional links:
+The Raid Toolkit ("RTK") SDK is an open-source set of tools and libraries that allow developers to build companion tools and scripts for **Raid: Shadow Legends** without having to manually track game updates or memory layouts.
 
 - [Developers](./DEVELOPERS.md)
 - [Contributing](./CONTRIBUTING.md)
 - [Nitty Gritty](./NITTYGRITTY.md)
 
-## Acknolwedgements
+## Acknowledgements
 
-This software uses components based on Il2CppDumper by Prefare, as well as leveraging several other great open-source libraries.
-
-Please check [Third Party Notice](./ThirdPartyNotice.txt) for the full list and go support their authors
+- Upstream **Raid Toolkit SDK**: [raid-toolkit/raid-toolkit-sdk](https://github.com/raid-toolkit/raid-toolkit-sdk)
+- **Il2CppToolkit**: [IL2CPP-Toolkit/Core](https://github.com/IL2CPP-Toolkit/Core) (MIT License, vendored and extended here for IL2CPP v31–v39)
+- **Il2CppDumper**: [Perfare/Il2CppDumper](https://github.com/Perfare/Il2CppDumper)
+- See [ThirdPartyNotice.txt](./ThirdPartyNotice.txt) for full third-party license notices.
